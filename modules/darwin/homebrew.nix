@@ -161,6 +161,7 @@ in
       "openclaw"
       "manaflow-ai/cmux/cmux" # Ghostty-based terminal for parallel AI agents (config from home/ghostty)
       "stablyai/orca/orca" # Agent Development Environment (parallel agents across worktrees)
+      "t3-code" # T3 Code: minimal GUI for AI code agents (t3.codes)
 
       # ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Fonts ━━━━━━━━━━━━━━━━━━━━━━━━━━━
       "font-nova-round"
