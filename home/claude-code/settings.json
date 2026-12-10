@@ -16,13 +16,8 @@
       "Read(./.env)",
       "Read(./secrets/**)"
     ],
-    "ask": [
-      "Bash(git push:*)",
-      "Bash(uv run python:*)",
-      "Bash(python3:*)"
-    ],
-    "defaultMode": "auto",
-    "disableBypassPermissionsMode": "disable"
+    "ask": [],
+    "defaultMode": "bypassPermissions"
   },
   "model": "opus[1m]",
   "hooks": {
@@ -275,5 +270,10 @@
       "**Org-specific CLIs**: None configured (project tooling: modal, just, uv — used for this repo's build/deploy)"
     ]
   },
-  "switchModelsOnFlag": false
+  "switchModelsOnFlag": false,
+  "sandbox": {
+    "enabled": false,
+    "allowUnsandboxedCommands": false
+  },
+  "skipDangerousModePermissionPrompt": true
 }
