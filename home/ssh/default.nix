@@ -11,7 +11,14 @@ in
     enableDefaultConfig = false;
     matchBlocks."*" = {
       forwardAgent = false;
-      addKeysToAgent = "no";
+      # Remember key passphrases: the first use loads the key into ssh-agent and
+      # stores its passphrase in the macOS Keychain, so later pushes don't ask.
+      # UseKeychain is Apple-ssh only; IgnoreUnknown keeps a nix openssh happy.
+      addKeysToAgent = "yes";
+      extraOptions = {
+        IgnoreUnknown = "UseKeychain";
+        UseKeychain = "yes";
+      };
       compression = false;
       serverAliveInterval = 0;
       serverAliveCountMax = 3;
