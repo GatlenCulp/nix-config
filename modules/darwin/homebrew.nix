@@ -161,7 +161,11 @@ in
       # "chatgpt" Don't really use
       "openclaw"
       "manaflow-ai/cmux/cmux" # Ghostty-based terminal for parallel AI agents (config from home/ghostty)
-      "stablyai/orca/orca" # Agent Development Environment (parallel agents across worktrees)
+      # "stablyai/orca/orca" # Agent Development Environment -- DISABLED: the cask
+      # fails with `undefined method 'run' for Homebrew::InstallSteps::DSL`, which
+      # aborts the whole `brew bundle` fetch (t3-code etc. never install). Same
+      # cause as gcloud-cli above: cask DSL ahead of our pinned brew. Orca.app
+      # stays installed (cleanup = "none"); re-enable once brew-src is bumped.
       "t3-code" # T3 Code: minimal GUI for AI code agents (t3.codes)
 
       # ━━━━━━━━━━━━━━━━━━━━━━━━━━━ Fonts ━━━━━━━━━━━━━━━━━━━━━━━━━━━
