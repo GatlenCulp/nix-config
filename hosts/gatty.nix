@@ -25,6 +25,13 @@ let
       email = "GatlenCulp@gmail.com";
     };
 
+    # GitHub SSH keys on this laptop (see home/ssh): id_ed25519 is the personal
+    # key (GatlenCulp), id_ed25519_github the CivAI work key.
+    ssh = {
+      personalKey = "~/.ssh/id_ed25519";
+      workKey = "~/.ssh/id_ed25519_github";
+    };
+
     # Personal machine's own plaintext secrets (gitignored, exists locally).
     secretsPath = "/Users/gat/.config/nix-config/secrets/secrets.nix";
 

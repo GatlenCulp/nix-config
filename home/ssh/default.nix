@@ -1,3 +1,10 @@
+{ host, ... }:
+let
+  # Key files differ per machine, so hosts can override them via `host.ssh`
+  # (see hosts/gatty.nix). The defaults are the work laptop's names.
+  personalKey = host.ssh.personalKey or "~/.ssh/gatlen-personal";
+  workKey = host.ssh.workKey or "~/.ssh/id_ed25519";
+in
 {
   programs.ssh = {
     enable = true;
@@ -45,7 +52,7 @@
         hostname = "ssh.github.com";
         port = 443;
         user = "git";
-        identityFile = "~/.ssh/gatlen-personal";
+        identityFile = personalKey;
         identitiesOnly = true;
       };
 
@@ -55,7 +62,7 @@
         hostname = "ssh.github.com";
         port = 443;
         user = "git";
-        identityFile = "~/.ssh/id_ed25519";
+        identityFile = workKey;
         identitiesOnly = true;
       };
 
