@@ -237,6 +237,7 @@
     }
   },
   "effortLevel": "high",
+  "tui": "fullscreen",
   "theme": "dark",
   "agentPushNotifEnabled": true,
   "autoMode": {
@@ -272,7 +273,7 @@
   },
   "switchModelsOnFlag": false,
   "sandbox": {
-    "enabled": false,
+    "enabled": true,
     "allowUnsandboxedCommands": false
   },
   "skipDangerousModePermissionPrompt": true
