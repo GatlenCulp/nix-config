@@ -1,3 +1,13 @@
+# AeroSpace 0.22.x config (package pinned in ./default.nix).
+# Live-edited: changes apply on save (auto-reload-config). Rules only run for
+# newly detected windows; after editing them, re-apply to open windows with:
+#   aerospace run-callback --for-every-window on-window-detected
+
+config-version = 2                  # 0.20+: needed for persistent-workspaces
+experimental-native-tabs = true     # 0.22+: a tab group is one window (no ghost tiles). Needs a full restart.
+auto-reload-config = true           # 0.21+
+persistent-workspaces = ["1", "2", "3", "4", "5", "c", "q", "t"]
+
 accordion-padding = 50
 after-login-command = []
 after-startup-command = ["exec-and-forget borders"]
@@ -23,49 +33,59 @@ top = 5
 preset = "qwerty"
 
 [mode.main.binding]
+# Workspaces: 1-5 work, c code/AI, q home (chat, music, calendar), t terminal
 alt-1 = "workspace 1"
 alt-2 = "workspace 2"
 alt-3 = "workspace 3"
 alt-4 = "workspace 4"
 alt-5 = "workspace 5"
 alt-6 = "workspace 6"
-alt-comma = "layout accordion horizontal vertical"
+alt-c = "workspace c"
 alt-e = "workspace e"
-alt-f = "worksapce f"
-alt-h = "focus left"
-alt-j = "focus down"
-alt-k = "focus up"
-alt-l = "focus right"
 alt-q = "workspace q"
 alt-r = "workspace r"
+alt-t = "workspace t"
+alt-w = "workspace w"
+alt-y = "workspace y"
 alt-shift-1 = "move-node-to-workspace 1"
 alt-shift-2 = "move-node-to-workspace 2"
 alt-shift-3 = "move-node-to-workspace 3"
 alt-shift-4 = "move-node-to-workspace 4"
 alt-shift-5 = "move-node-to-workspace 5"
 alt-shift-6 = "move-node-to-workspace 6"
+alt-shift-c = "move-node-to-workspace c"
 alt-shift-e = "move-node-to-workspace e"
-alt-shift-equal = "resize smart +50"
-alt-shift-f = "move-node-to-workspace f"
+alt-shift-q = "move-node-to-workspace q"
+alt-shift-r = "move-node-to-workspace r"
+alt-shift-t = "move-node-to-workspace t"
+alt-shift-w = "move-node-to-workspace w"
+alt-shift-y = "move-node-to-workspace y"
+alt-tab = "workspace-back-and-forth"
+alt-shift-tab = "move-workspace-to-monitor --wrap-around next"
+
+# Focus / move
+alt-h = "focus left"
+alt-j = "focus down"
+alt-k = "focus up"
+alt-l = "focus right"
 alt-shift-h = "move left"
 alt-shift-j = "move down"
 alt-shift-k = "move up"
 alt-shift-l = "move right"
-alt-shift-minus = "resize smart -50"
-alt-shift-q = "move-node-to-workspace q"
-alt-shift-r = "move-node-to-workspace r"
-alt-shift-semicolon = "mode service"
-alt-shift-t = "move-node-to-workspace t"
-alt-shift-tab = "move-workspace-to-monitor --wrap-around next"
-alt-shift-w = "move-node-to-workspace w"
-alt-shift-y = "move-node-to-workspace y"
+
+# Layout and size. For 3+ windows: stack one onto its neighbour (alt-shift-s)
+# or go fullscreen (alt-f) instead of squeezing a third column.
 alt-slash = "layout tiles horizontal vertical"
-alt-t = "workspace t"
-alt-tab = "workspace-back-and-forth"
-alt-w = "workspace w"
-alt-y = "workspace y"
-cmd-alt-h = []
-cmd-h = []
+alt-comma = "layout accordion horizontal vertical"
+alt-f = "fullscreen"                                       # was the typo 'worksapce f'
+alt-shift-s = ["join-with left", "layout v_accordion"]     # big pane + stack
+alt-shift-minus = "resize smart -50"
+alt-shift-equal = "resize smart +50"
+alt-shift-0 = "balance-sizes"
+
+alt-shift-semicolon = "mode service"
+cmd-alt-h = []  # disable "hide others"
+cmd-h = []      # disable "hide"
 
 [mode.service.binding]
 alt-shift-h = ["join-with left", "mode main"]
@@ -77,44 +97,46 @@ esc = ["reload-config", "mode main"]
 f = ["layout floating tiling", "mode main"]
 r = ["flatten-workspace-tree", "mode main"]
 
+# ---- Window rules: the FIRST matching rule wins, so order matters ----
+
+# Floating utilities
 [[on-window-detected]]
+if.app-id = "com.apple.finder"
 run = ["layout floating"]
 
-[on-window-detected.if]
-app-id = "pl.maketheweb.cleanshotx"
-
 [[on-window-detected]]
+if.app-id = "pl.maketheweb.cleanshotx"
 run = ["layout floating"]
 
-[on-window-detected.if]
-window-title-regex-substring = "Picture-in-Picture"
-
 [[on-window-detected]]
+if.window-title-regex-substring = "Picture-in-Picture"
 run = ["layout floating"]
 
-[on-window-detected.if]
-app-id = "com.apple.finder"
-
+# Terminal: only windows already open at startup are sent to t, so new
+# windows and tabs stay on the workspace where you opened them.
 [[on-window-detected]]
+if.app-id = "com.mitchellh.ghostty"
+if.during-aerospace-startup = true
 run = ["move-node-to-workspace t"]
 
-[on-window-detected.if]
-app-id = "com.mitchellh.ghostty"
+# Code / AI (ChatGPT.app and Codex.app share com.openai.codex)
+[[on-window-detected]]
+if.app-id = "com.anthropic.claudefordesktop"
+run = ["move-node-to-workspace c"]
 
 [[on-window-detected]]
-run = ["move-node-to-workspace q"]
+if.app-id = "com.openai.codex"
+run = ["move-node-to-workspace c"]
 
-[on-window-detected.if]
-app-id = "com.spotify.client"
+# Home (q) in accordion, so chat apps never squeeze each other
+[[on-window-detected]]
+if.app-id = "com.tinyspeck.slackmacgap"
+run = ["move-node-to-workspace q", "layout accordion"]
 
 [[on-window-detected]]
-run = ["move-node-to-workspace q"]
-
-[on-window-detected.if]
-app-id = "com.cron.electron"
+if.app-id = "com.spotify.client"
+run = ["move-node-to-workspace q", "layout accordion"]
 
 [[on-window-detected]]
-run = ["layout accordion"]
-
-[on-window-detected.if]
-workspace = "q"
+if.app-id = "com.cron.electron" # Notion Calendar
+run = ["move-node-to-workspace q", "layout accordion"]

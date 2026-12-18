@@ -1,15 +1,29 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
   # kinda ugly, maybe fix later
   flakeDir = "${config.home.homeDirectory}/.config/nix-config";
+
+  # nixpkgs 25.11 ships 0.19.2 and unstable tops out at 0.21.3. Pin 0.22.2 for
+  # experimental-native-tabs (fixes Ghostty/Finder tab "ghost" windows).
+  # Drop this override once nixpkgs catches up.
+  aerospaceVersion = "0.22.2-Beta";
+  aerospace = pkgs.aerospace.overrideAttrs (_: {
+    version = aerospaceVersion;
+    src = pkgs.fetchzip {
+      url = "https://github.com/nikitabobko/AeroSpace/releases/download/v${aerospaceVersion}/AeroSpace-v${aerospaceVersion}.zip";
+      hash = "sha256-PbgebZC5nGBblF8GXYKSwKXoHVmeGRRuc/ts4+gpLcE=";
+    };
+  });
 in
 {
   programs.aerospace = {
     enable = true;
+    package = aerospace;
     launchd.enable = true;
     # Live-editable: the AeroSpace config is no longer generated from Nix.
     # The settings attrset now lives in `settings.legacy.nix` (unimported,
