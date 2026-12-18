@@ -13,12 +13,10 @@ let
       "flv"
       "wmv"
     ];
-    # Cursor is the default editor for source/text files. The bundle ID is
-    # opaque because Cursor ships via ToDesktop; verify after an app update
-    # with:  osascript -e 'id of app "Cursor"'
-    # (Cursor is installed outside nix, in /Applications — if it is ever
-    # missing on a host, the guarded duti calls below just warn and skip.)
-    "com.todesktop.230313mzl4w4u92" = [
+    # VS Code is the default editor for source/text files. (Was Cursor,
+    # com.todesktop.230313mzl4w4u92, which is no longer installed: every
+    # rebuild then raised one macOS "keep using Code?" dialog per extension.)
+    "com.microsoft.VSCode" = [
       "json"
       # Do NOT put "html" here: `duti -s ... html all` sets the editor as
       # handler for the `public.html` UTI in ALL roles, which macOS then
@@ -85,46 +83,57 @@ let
     ];
   };
 
-  # Generate duti commands from associations.
-  # Each mapping is wrapped so a single failure (e.g. an extension whose UTI
-  # isn't registered with LaunchServices because no installed app declares
-  # support for it) does not abort the activation script and emits a readable
-  # warning instead of the cryptic `error -50` / `error -10822` from duti.
-  mkDutiCommands =
-    associations:
+  # Shell helpers for the activation script. macOS asks the user to confirm
+  # every change of default app, so we only call duti when something would
+  # actually change:
+  #   - skip a bundle whose app LaunchServices can't find (not installed)
+  #   - skip an extension / scheme whose current handler is already right
+  # A failed check (empty output) never skips: we fall through to duti.
+  dutiHelpers = ''
+    _duti=${pkgs.duti}/bin/duti
+    _lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+    _jxa() { /usr/bin/osascript -l JavaScript -e "ObjC.import('AppKit'); $1" 2>/dev/null; }
+    _appMissing() {
+      [ "$(_jxa "\$.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier('$1').isNil() ? 'no' : 'yes'")" = no ]
+    }
+    _extHandler() { "$_duti" -x "$1" 2>/dev/null | tail -n 1; }
+    _schemeHandler() {
+      _jxa "var u = \$.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL(\$.NSURL.URLWithString('$1://example.com')); u.isNil() ? ''' : \$.NSBundle.bundleWithURL(u).bundleIdentifier.js"
+    }
+    _setExt() {
+      [ "$(_lower "$(_extHandler "$2")")" = "$(_lower "$1")" ] && return 0
+      if ! "$_duti" -s "$1" "$2" all >/dev/null 2>&1; then
+        echo "warning: duti could not associate .$2 with $1 (no LaunchServices UTI registered for this extension; skipping)"
+      fi
+    }
+    _setScheme() {
+      [ "$(_lower "$(_schemeHandler "$2")")" = "$(_lower "$1")" ] && return 0
+      if ! "$_duti" -s "$1" "$2" >/dev/null 2>&1; then
+        echo "warning: duti could not set $1 as $2:// handler (skipping)"
+      fi
+    }
+  '';
+
+  # One guarded block per app: skip it entirely if the app isn't installed.
+  mkGuarded =
+    setFn: what: mapping:
     lib.concatStringsSep "\n" (
-      lib.flatten (
-        lib.mapAttrsToList (
-          bundleId: exts:
-          map (ext: ''
-            if ! ${pkgs.duti}/bin/duti -s ${bundleId} ${ext} all >/dev/null 2>&1; then
-              echo "warning: duti could not associate .${ext} with ${bundleId} (no LaunchServices UTI registered for this extension; skipping)"
-            fi
-          '') exts
-        ) associations
-      )
+      lib.mapAttrsToList (bundleId: items: ''
+        if _appMissing ${bundleId}; then
+          echo "warning: ${bundleId} is not installed; skipping its ${what}"
+        else
+          ${lib.concatMapStringsSep "\n  " (x: "${setFn} ${bundleId} ${x}") items}
+        fi
+      '') mapping
     );
 
-  mkDutiSchemeCommands =
-    schemes:
-    lib.concatStringsSep "\n" (
-      lib.flatten (
-        lib.mapAttrsToList (
-          bundleId: schemeList:
-          map (scheme: ''
-            if ! ${pkgs.duti}/bin/duti -s ${bundleId} ${scheme} >/dev/null 2>&1; then
-              echo "warning: duti could not set ${bundleId} as ${scheme}:// handler (app may not be installed; skipping)"
-            fi
-          '') schemeList
-        ) schemes
-      )
-    );
 in
 {
   home.packages = [ pkgs.duti ];
 
   home.activation."configureDutiAppDefaults" = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    ${mkDutiCommands associations}
-    ${mkDutiSchemeCommands urlSchemes}
+    ${dutiHelpers}
+    ${mkGuarded "_setExt" "file associations" associations}
+    ${mkGuarded "_setScheme" "URL schemes" urlSchemes}
   '';
 }
