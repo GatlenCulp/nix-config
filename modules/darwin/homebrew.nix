@@ -114,7 +114,8 @@ in
       # ━━━━━━━━━━━━━━━━━━━━━━━ Productivity & Utilities ━━━━━━━━━━━━━━━━━━━━━━━
       # "applite" # I don't need this anymore for homebrew
       "flux-app"
-      "bartender"
+      # "bartender" # replaced by thaw
+      "thaw" # menu bar manager (replaces bartender)
       "raycast" # nixpkgs version lags behind (was stuck on v1)
       # "betterdisplay" The actual cask is broken I think
       "spotify" # For some reason, the nixpkgs version is breaking
